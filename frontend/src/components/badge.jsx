@@ -1,23 +1,18 @@
-﻿import React from "react";
+﻿import React from 'react';
 
-const Badge = ({ children, variant = "neutral", className }) => {
+const Badge = ({ children, variant = 'neutral', className = '' }) => {
   const variants = {
-    success: "badge-success",
-    info: "badge-info",
-    danger: "badge-danger",
-    neutral: "badge-neutral",
+    success: 'badge-success',
+    info: 'badge-info',
+    danger: 'badge-danger',
+    neutral: 'badge-neutral',
   };
 
   return (
-    <span className={`badge ${variants[variant]} ${className}`}>
+    <span className={`badge ${variants[variant] || 'badge-neutral'} ${className}`.trim()}>
       {children}
     </span>
   );
 };
 
-Badge.defaultProps = {
-  variant: "neutral",
-};
-
 export default Badge;
-

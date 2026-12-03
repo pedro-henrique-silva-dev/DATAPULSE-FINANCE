@@ -10,7 +10,7 @@ export const env = {
   isTest,
   port: Number(process.env.PORT || 4000),
   databaseUrl: process.env.DATABASE_URL || '',
-  dbDriver: process.env.DB_DRIVER || (process.env.DATABASE_URL ? 'postgres' : 'pglite'),
+  dbDriver: process.env.DB_DRIVER || (isTest ? 'pglite' : (process.env.DATABASE_URL ? 'postgres' : 'pglite')),
   pgliteDataDir: process.env.PGLITE_DATA_DIR || (isTest ? 'memory://' : './.pglite'),
   jwtSecret: process.env.JWT_SECRET || (isTest ? 'test-access-secret-data-plus-2026' : 'dev-access-secret-change-in-production'),
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || (isTest ? 'test-refresh-secret-data-plus-2026' : 'dev-refresh-secret-change-in-production'),

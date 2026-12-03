@@ -1,9 +1,13 @@
-﻿import React from "react";
+﻿import React from 'react';
 
-const DataTable = ({ headers, rows, className }) => {
+const DataTable = ({ headers = [], rows = [], emptyMessage = 'Nenhum registro encontrado.', className = '' }) => {
+  if (rows.length === 0) {
+    return <p className="muted">{emptyMessage}</p>;
+  }
+
   return (
     <div className="table-wrapper">
-      <table className="data-table {className || ""}">
+      <table className={`data-table ${className}`.trim()}>
         <thead>
           <tr>
             {headers.map((header) => (
@@ -25,10 +29,4 @@ const DataTable = ({ headers, rows, className }) => {
   );
 };
 
-DataTable.defaultProps = {
-  headers: [],
-  rows: [],
-};
-
 export default DataTable;
-

@@ -43,10 +43,13 @@ export const watchlistRepository = {
 
   async addAsset(watchlistId, assetId) {
     const { rows } = await query(
-      `INSERT INTO watchlist_assets (watchlist_id, asset_id) VALUES ($1, $2) RETURNING *`,
+      `INSERT INTO watchlist_assets (watchlist_id, asset_id)
+       VALUES ($1, $2)
+       ON CONFLICT (watchlist_id, asset_id) DO NOTHING
+       RETURNING *`,
       [watchlistId, assetId]
     );
-    return rows[0];
+    return rows[0] || null;
   },
 
   async removeAsset(watchlistId, assetId) {

@@ -1,22 +1,29 @@
-﻿import React from "react";
-import Sidebar from "./Sidebar";
-import Header from "./Header";
+﻿import React, { useState } from 'react';
+import Sidebar from './Sidebar';
+import Header from './Header';
 
 const MainLayout = ({ children, title, links }) => {
-  // Adicionar link de Monitoramento se não estiver na lista
-  const allLinks = [
-    { title: "Dashboard", path: "/", exact: true },
-    { title: "Monitoramento", path: "/monitoramento", exact: false },
-    { title: "Carteira", path: "/carteira", exact: false },
-    { title: "Histórico", path: "/historico", exact: false },
-    { title: "Configurações", path: "/configuracoes", exact: false },
-  ];
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <div className="app-shell">
-      <Sidebar isOpen={true} onToggle={() => {}} links={allLinks} />
+      {sidebarOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        links={links}
+      />
       <main className="main-area">
-        <Header title={title} onMenuToggle={() => {}} />
+        <Header
+          title={title}
+          onMenuToggle={() => setSidebarOpen((prev) => !prev)}
+        />
         <section className="page-content">{children}</section>
       </main>
     </div>
@@ -24,4 +31,3 @@ const MainLayout = ({ children, title, links }) => {
 };
 
 export default MainLayout;
-

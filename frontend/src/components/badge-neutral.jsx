@@ -1,8 +1,10 @@
-﻿import React from "react";
+﻿import React from 'react';
+import Badge from './badge';
 
-const BadgeNeutral = ({ children, className }) => {
-  return <Badge variant="neutral" className={className}>{children}</Badge>;
-};
+const BadgeNeutral = ({ children, className = '' }) => (
+  <Badge variant="neutral" className={className}>
+    {children}
+  </Badge>
+);
 
 export default BadgeNeutral;
-

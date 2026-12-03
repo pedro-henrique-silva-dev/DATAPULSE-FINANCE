@@ -36,6 +36,34 @@ export const userService = {
   remove: (id) => apiRequest(`/users/${id}`, { method: 'DELETE' }),
 };
 
+export const marketService = {
+  assets: () => apiRequest('/market/assets'),
+  latestQuotes: () => apiRequest('/market/quotes/latest'),
+  history: (symbol) => apiRequest(`/market/quotes/${encodeURIComponent(symbol)}/history`),
+  sync: () => apiRequest('/market/sync', { method: 'POST' }),
+  syncHistory: () => apiRequest('/market/sync-history'),
+  status: () => apiRequest('/market/market-status'),
+};
+
+export const watchlistService = {
+  list: () => apiRequest('/watchlists'),
+  create: (data) => apiRequest('/watchlists', { method: 'POST', body: JSON.stringify(data) }),
+  addAsset: (id, symbol) =>
+    apiRequest(`/watchlists/${id}/assets`, { method: 'POST', body: JSON.stringify({ symbol }) }),
+  removeAsset: (id, symbol) =>
+    apiRequest(`/watchlists/${id}/assets/${encodeURIComponent(symbol)}`, { method: 'DELETE' }),
+};
+
+export const portfolioService = {
+  list: () => apiRequest('/portfolios'),
+  create: (data) => apiRequest('/portfolios', { method: 'POST', body: JSON.stringify(data) }),
+  get: (id) => apiRequest(`/portfolios/${id}`),
+  addAsset: (id, data) =>
+    apiRequest(`/portfolios/${id}/assets`, { method: 'POST', body: JSON.stringify(data) }),
+  removeAsset: (id, symbol) =>
+    apiRequest(`/portfolios/${id}/assets/${encodeURIComponent(symbol)}`, { method: 'DELETE' }),
+};
+
 export const reportService = {
   list: () => apiRequest('/reports'),
   create: (data) => apiRequest('/reports', { method: 'POST', body: JSON.stringify(data) }),

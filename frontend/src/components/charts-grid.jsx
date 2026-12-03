@@ -1,16 +1,7 @@
-﻿import React from "react";
+﻿import React from 'react';
 
-const ChartsGrid = ({ children, className }) => {
-  return (
-    <div className="charts-grid {className || ""}">
-      {children}
-    </div>
-  );
-};
-
-ChartsGrid.defaultProps = {
-  className: "",
+const ChartsGrid = ({ children, className = '' }) => {
+  return <div className={`charts-grid ${className}`.trim()}>{children}</div>;
 };
 
 export default ChartsGrid;
-

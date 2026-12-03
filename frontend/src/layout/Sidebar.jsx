@@ -1,34 +1,50 @@
-﻿import React from "react";
+﻿import React from 'react';
+import { NavLink } from 'react-router-dom';
+import { LayoutDashboard, Eye, Briefcase, History, Settings } from 'lucide-react';
 
-const Sidebar = ({ isOpen, onToggle, links }) => {
+const ICON_MAP = {
+  '/': LayoutDashboard,
+  '/monitoramento': Eye,
+  '/carteira': Briefcase,
+  '/historico': History,
+  '/configuracoes': Settings,
+};
+
+const Sidebar = ({ isOpen, onClose, links = [] }) => {
   return (
-    <nav className="sidebar">
+    <aside className={`sidebar ${isOpen ? 'open' : ''}`.trim()}>
       <div className="sidebar-brand">
-        <div className="brand-mark"></div>
+        <div className="brand-mark">DP</div>
         <div>
           <div className="brand-title">DataPulse</div>
           <div className="brand-sub">Finance Platform</div>
         </div>
       </div>
-      <nav className="sidebar-nav">
-        {links.map((link, index) => (
-          <a
-            key={index}
-            href="#"
-            className={`nav-link ${link.active ? "active" : ""}`}
-            onClick={() => onToggle()}
-          >
-            <span></span>
-            <span>{link.title}</span>
-          </a>
-        ))}
+
+      <nav className="sidebar-nav" aria-label="Navegação principal">
+        {links.map((link) => {
+          const Icon = ICON_MAP[link.path] || LayoutDashboard;
+          return (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              end={link.path === '/'}
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`.trim()}
+              onClick={onClose}
+            >
+              <Icon size={17} />
+              <span>{link.title}</span>
+            </NavLink>
+          );
+        })}
       </nav>
+
       <div className="sidebar-footer">
-        <span>DataPulse Finance</span>
+        <div>Plataforma demonstrativa</div>
+        <div>Sem operações financeiras reais</div>
       </div>
-    </nav>
+    </aside>
   );
 };
 
 export default Sidebar;
-

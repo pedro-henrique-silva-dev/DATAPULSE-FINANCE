@@ -4,6 +4,8 @@ import { authenticate } from '../middlewares/auth.js';
 
 const router = Router();
 
+router.get('/assets', authenticate, marketController.listAssets);
+router.get('/sync-history', authenticate, marketController.listSyncHistory);
 router.get('/quotes/latest', authenticate, marketController.getLatestQuotes);
 router.get('/quotes/:symbol', authenticate, marketController.getQuoteBySymbol);
 router.get('/quotes/:symbol/history', authenticate, marketController.getHistory);

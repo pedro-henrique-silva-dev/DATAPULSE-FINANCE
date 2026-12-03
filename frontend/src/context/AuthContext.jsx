@@ -31,14 +31,14 @@ export function AuthProvider({ children }) {
 
   const login = async (credentials) => {
     const data = await authService.login(credentials);
-    setStoredToken(data.token);
+    setStoredToken(data.accessToken);
     setUser(data.user);
     return data.user;
   };
 
   const register = async (payload) => {
     const data = await authService.register(payload);
-    setStoredToken(data.token);
+    setStoredToken(data.accessToken);
     setUser(data.user);
     return data.user;
   };

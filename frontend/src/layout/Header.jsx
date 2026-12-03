@@ -1,24 +1,44 @@
-﻿import React from "react";
+﻿import React from 'react';
+import { Menu, LogOut } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { Badge } from '../components';
 
 const Header = ({ title, onMenuToggle }) => {
+  const { user, logout } = useAuth();
+
   return (
     <header className="topbar">
-      <button
-        className="btn btn-ghost btn-sm"
-        onClick={onMenuToggle}
-        aria-label="Abrir menu"
-      >
-        <span></span>
-      </button>
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <div className="flex items-center gap-4">
-        <span className="text-sm text-gray-400">
-          {new Date().toLocaleDateString("pt-BR")}
-        </span>
+      <div className="row" style={{ alignItems: 'center' }}>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm menu-btn"
+          onClick={onMenuToggle}
+          aria-label="Abrir menu"
+        >
+          <Menu size={18} />
+        </button>
+        <h1 className="page-title">{title}</h1>
+      </div>
+
+      <div className="row" style={{ alignItems: 'center' }}>
+        {user && (
+          <>
+            <span className="muted">{user.name}</span>
+            <Badge variant="info">{user.role}</Badge>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={logout}
+              title="Sair"
+            >
+              <LogOut size={15} />
+              <span>Sair</span>
+            </button>
+          </>
+        )}
       </div>
     </header>
   );
 };
 
 export default Header;
-

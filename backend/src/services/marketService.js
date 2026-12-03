@@ -58,6 +58,7 @@ export const marketService = {
       recordsProcessed,
       status,
       errorMessage: failedSymbols.length > 0 ? `Falhas: ${failedSymbols.join(', ')}` : null,
+      finishedAt: new Date(),
     });
 
     return {
@@ -112,5 +113,13 @@ export const marketService = {
   async getMarketStatus() {
     const adapter = createMarketDataAdapter();
     return adapter.getMarketStatus();
+  },
+
+  async listAssets() {
+    return assetRepository.findAll();
+  },
+
+  async listSyncHistory(limit = 50) {
+    return syncHistoryRepository.findAll(limit);
   },
 };

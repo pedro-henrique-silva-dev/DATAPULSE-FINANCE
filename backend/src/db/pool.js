@@ -8,12 +8,20 @@ let poolInstance = null;
 /**
  * Normalizes query results so both pg.Pool and PGlite behave identically.
  */
+function shouldUseSsl(url) {
+  if (process.env.DATABASE_SSL === 'false') return false;
+  if (process.env.DATABASE_SSL === 'true') return { rejectUnauthorized: false };
+  if (url.includes('sslmode=require')) return { rejectUnauthorized: false };
+  if (env.isProd && !url.includes('localhost') && !url.includes('127.0.0.1') && !url.includes('.internal')) {
+    return { rejectUnauthorized: false };
+  }
+  return false;
+}
+
 function createPgPool() {
   const pool = new Pool({
     connectionString: env.databaseUrl,
-    ssl: env.isProd && env.databaseUrl.includes('sslmode=require')
-      ? { rejectUnauthorized: false }
-      : false,
+    ssl: shouldUseSsl(env.databaseUrl),
     max: 15,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
@@ -28,8 +36,16 @@ function createPgPool() {
 
 async function createPgliteAdapter() {
   const { PGlite } = await import('@electric-sql/pglite');
-  const db = new PGlite(env.pgliteDataDir);
-  await db.waitReady;
+  let db;
+  try {
+    db = new PGlite(env.pgliteDataDir);
+    await db.waitReady;
+  } catch (err) {
+    if (env.pgliteDataDir === 'memory://') throw err;
+    console.warn(`[DB] Falha ao inicializar PGlite em ${env.pgliteDataDir} (${err.message}). Usando PGlite em memória.`);
+    db = new PGlite('memory://');
+    await db.waitReady;
+  }
 
   return {
     async query(text, params = []) {
@@ -55,16 +71,24 @@ export async function getPool() {
   if (poolInstance) return poolInstance;
 
   if (env.dbDriver === 'postgres' && env.databaseUrl) {
+    let pgPool = null;
     try {
-      poolInstance = createPgPool();
+      pgPool = createPgPool();
       // Testa a conexão
-      await poolInstance.query('SELECT 1');
+      await pgPool.query('SELECT 1');
+      poolInstance = pgPool;
       return poolInstance;
     } catch (err) {
-      throw new Error(
-        `Falha ao conectar ao PostgreSQL: ${err.message}. ` +
-        'Certifique-se de que o PostgreSQL esteja rodando e o DATABASE_URL esteja correto no .env.'
-      );
+      if (pgPool) {
+        await pgPool.end().catch(() => {});
+      }
+      if (env.isProd || process.env.DB_DRIVER === 'postgres') {
+        throw new Error(
+          `Falha ao conectar ao PostgreSQL: ${err.message}. ` +
+          'Certifique-se de que o PostgreSQL esteja rodando e o DATABASE_URL esteja correto no .env.'
+        );
+      }
+      console.warn(`[DB] PostgreSQL indisponível (${err.message}). Usando PGlite local em ${env.pgliteDataDir}.`);
     }
   }
 

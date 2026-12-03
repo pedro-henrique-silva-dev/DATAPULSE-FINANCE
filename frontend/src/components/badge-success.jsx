@@ -1,8 +1,10 @@
-﻿import React from "react";
+﻿import React from 'react';
+import Badge from './badge';
 
-const BadgeSuccess = ({ children, className }) => {
-  return <Badge variant="success" className={className}>{children}</Badge>;
-};
+const BadgeSuccess = ({ children, className = '' }) => (
+  <Badge variant="success" className={className}>
+    {children}
+  </Badge>
+);
 
 export default BadgeSuccess;
-

@@ -4,11 +4,13 @@ import { runMigrations } from './db/migrate.js';
 import { seedDatabase } from './db/seed.js';
 import { closePool } from './db/pool.js';
 import { startSyncJob } from './jobs/syncQuotesJob.js';
+import { ensureMarketCatalog } from './db/marketCatalog.js';
 
 async function bootstrap() {
   try {
     await runMigrations();
     await seedDatabase();
+    await ensureMarketCatalog();
 
     // Iniciar job de sincronização automática (apenas em produção/dev, não em teste)
     if (env.nodeEnv !== 'test') {

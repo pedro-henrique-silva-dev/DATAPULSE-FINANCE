@@ -1,14 +1,9 @@
-﻿import { assetRepository } from "../repositories/index.js";
-import { assetQuoteRepository } from "../repositories/index.js";
-import { syncHistoryRepository } from "../repositories/index.js";
-import { marketService } from "./marketService.js";
-import { notFound, badRequest } from "../utils/AppError.js";
-import { logger } from "./logger.js";
+﻿import { badRequest } from "../utils/AppError.js";
 
 export const dataProcessingService = {
   normalizeQuoteData(rawData, symbol) {
     if (!rawData || rawData.code) {
-      throw badRequest(`Dados inválidos recebidos da API para ${symbol}: ${rawData?.message || "Erro desconhecido"}`;
+      throw badRequest(`Dados inválidos recebidos da API para ${symbol}: ${rawData?.message || "Erro desconhecido"}`);
     }
     return {
       symbol,

@@ -75,7 +75,7 @@ describe('ETAPA 04 - Formato de Dados e Ativos PrioritÃ¡rios', async () => {
 
     test('deve validar que os sÃ­mbolos estÃ£o no formato correto para a B3', () => {
       const PRIORITY_SYMBOLS = ['PETR4.SA', 'VALE3.SA', 'ITUB4.SA', 'BBAS3.SA', 'MGLU3.SA'];
-      const b3Pattern = /^[A-Z]{4}\.SA$/;
+      const b3Pattern = /^[A-Z]{4}\d{1,2}\.SA$/;
       assert.ok(PRIORITY_SYMBOLS.every(s => b3Pattern.test(s)));
     });
   });

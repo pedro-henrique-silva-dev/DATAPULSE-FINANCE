@@ -1,10 +1,11 @@
 import { authService } from '../services/auth.service.js';
 import { env } from '../config/env.js';
+import { unauthorized } from '../utils/AppError.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: env.cookieSecure,
-  sameSite: 'lax',
+  sameSite: env.cookieSecure ? 'none' : 'lax',
   path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 dias
 };

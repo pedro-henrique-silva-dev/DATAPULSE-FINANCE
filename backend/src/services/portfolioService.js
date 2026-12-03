@@ -6,7 +6,11 @@ import { logger } from "../utils/logger.js";
 
 export const portfolioService = {
   async createPortfolio(userId, { name }) {
-    const portfolio = await portfolioRepository.create({ userId, name });
+    const trimmed = String(name || '').trim();
+    if (trimmed.length < 2) {
+      throw badRequest('Informe um nome com pelo menos 2 caracteres.');
+    }
+    const portfolio = await portfolioRepository.create({ userId, name: trimmed });
     return portfolio;
   },
 
@@ -60,30 +64,43 @@ export const portfolioService = {
     const portfolio = await portfolioRepository.findById(portfolioId, userId);
     if (!portfolio) throw notFound("Carteira não encontrada");
 
-    const asset = await assetRepository.findBySymbol(assetSymbol);
-    if (!asset) throw notFound(`Ativo ${assetSymbol} não encontrado`);
+    const normalizedSymbol = String(assetSymbol || '').trim().toUpperCase();
+    if (!normalizedSymbol) throw badRequest("Informe o símbolo do ativo.");
 
-    const result = await portfolioRepository.addAsset(
+    const qty = Number(quantity);
+    const price = Number(purchasePrice);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      throw badRequest("Quantidade deve ser maior que zero.");
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      throw badRequest("Preço de compra inválido.");
+    }
+
+    const asset = await assetRepository.findBySymbol(normalizedSymbol);
+    if (!asset) throw notFound(`Ativo ${normalizedSymbol} não encontrado`);
+
+    await portfolioRepository.addAsset(
       portfolioId,
       asset.id,
-      quantity,
-      purchasePrice,
-      purchaseDate
+      qty,
+      price,
+      purchaseDate || new Date()
     );
 
-    return portfolioRepository.getAssetsWithQuotes(portfolioId);
+    return this.getPortfolio(userId, portfolioId);
   },
 
   async removeAssetFromPortfolio(userId, portfolioId, assetSymbol) {
     const portfolio = await portfolioRepository.findById(portfolioId, userId);
     if (!portfolio) throw notFound("Carteira não encontrada");
 
-    const asset = await assetRepository.findBySymbol(assetSymbol);
-    if (!asset) throw notFound(`Ativo ${assetSymbol} não encontrado`);
+    const normalizedSymbol = String(assetSymbol || '').trim().toUpperCase();
+    const asset = await assetRepository.findBySymbol(normalizedSymbol);
+    if (!asset) throw notFound(`Ativo ${normalizedSymbol} não encontrado`);
 
     await portfolioRepository.removeAsset(portfolioId, asset.id);
 
-    return portfolioRepository.getAssetsWithQuotes(portfolioId);
+    return this.getPortfolio(userId, portfolioId);
   },
 };
 

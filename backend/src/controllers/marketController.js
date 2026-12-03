@@ -35,4 +35,14 @@ export const marketController = {
     const status = await marketService.getMarketStatus();
     res.json({ success: true, data: status });
   }),
+
+  listAssets: asyncHandler(async (_req, res) => {
+    const assets = await marketService.listAssets();
+    res.json({ success: true, data: assets });
+  }),
+
+  listSyncHistory: asyncHandler(async (_req, res) => {
+    const history = await marketService.listSyncHistory();
+    res.json({ success: true, data: history });
+  }),
 };

@@ -10,7 +10,7 @@ export async function authenticate(req, _res, next) {
     }
 
     const token = authHeader.slice(7).trim();
-    const decoded = verifyToken(token);
+    const decoded = verifyAccessToken(token);
 
     const { rows } = await query(
       `SELECT u.id, u.organization_id, u.name, u.email, u.role, u.status, u.avatar_color,

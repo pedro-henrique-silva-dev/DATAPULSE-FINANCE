@@ -1,169 +1,285 @@
-﻿import React, { useEffect, useState } from "react";
-import { Card, DataTable, Badge, Button, Input,Tooltip } from "../components";
-import { useDispatch, useSelector } from "react-redux";
-import { addAssetToWatchlist, removeAssetFromWatchlist } from "../store/watchlistSlice";
-import { selectWatchlist } from "../store/selectors";
+﻿import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts';
+import { Badge, Button, Card, DataTable, Input } from '../components';
+import { marketService, watchlistService } from '../services/endpoints';
+import { useToast } from '../context/ToastContext';
+
+const formatBRL = (value) =>
+  Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const formatPct = (value) => {
+  const num = Number(value || 0);
+  const sign = num > 0 ? '+' : '';
+  return `${sign}${num.toFixed(2)}%`;
+};
 
 const Monitoramento = () => {
-  const watchlist = useSelector(selectWatchlist);
-  const [newAsset, setNewAsset] = useState({ symbol: "", name: "" });
-  const [editing, setEditing] = useState(null);
+  const toast = useToast();
+  const [watchlists, setWatchlists] = useState([]);
+  const [selectedId, setSelectedId] = useState('');
+  const [catalog, setCatalog] = useState([]);
+  const [selectedSymbol, setSelectedSymbol] = useState('PETR4.SA');
+  const [newListName, setNewListName] = useState('');
+  const [detailAsset, setDetailAsset] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [comparing, setComparing] = useState(false);
+
+  const loadData = useCallback(async () => {
+    try {
+      const [listsRes, assetsRes] = await Promise.all([
+        watchlistService.list(),
+        marketService.assets(),
+      ]);
+      const lists = Array.isArray(listsRes) ? listsRes : [];
+      setWatchlists(lists);
+      if (lists.length > 0 && !lists.some((l) => String(l.id) === String(selectedId))) {
+        setSelectedId(String(lists[0].id));
+      }
+      const assets = Array.isArray(assetsRes) ? assetsRes : [];
+      setCatalog(assets);
+      if (assets.length > 0 && !assets.some((a) => a.symbol === selectedSymbol)) {
+        setSelectedSymbol(assets[0].symbol);
+      }
+    } catch (err) {
+      toast.error(err.message || 'Erro ao carregar listas de monitoramento.');
+    }
+  }, [selectedId, selectedSymbol, toast]);
 
   useEffect(() => {
-    // Em produção, isso viria do backend/Redux
-    const mockWatchlist = [
-      { symbol: "PETR4.SA", name: "Petróleo Brasileiro", acquiredPrice: 32.50, currentPrice: 34.50, quantity: 100 },
-      { symbol: "VALE3.SA", name: "Vale SA", acquiredPrice: 210.00, currentPrice: 215.00, quantity: 50 },
-    ];
-    setWatchlist(mockWatchlist);
-  }, []);
+    loadData();
+  }, [loadData]);
 
-  const addAsset = () => {
-    if (!newAsset.symbol.trim()) return;
-    const existing = watchlist.find((a) => a.symbol === newAsset.symbol);
-    if (existing) {
-      // Aumentar quantidade ou atualizar preço
-      setWatchlist(
-        watchlist.map((a) =>
-          a.symbol === newAsset.symbol
-            ? { ...a, currentPrice: newAsset.currentPrice || a.currentPrice }
-            : a
-        )
-      );
-    } else {
-      setWatchlist([
-        ...watchlist,
-        {
-          symbol: newAsset.symbol,
-          name: newAsset.name,
-          acquiredPrice: newAsset.acquiredPrice || 0,
-          currentPrice: newAsset.currentPrice || 0,
-          quantity: (newAsset.quantity || 1),
-        }
-      ]);
-    }
-    setNewAsset({ symbol: "", name: "", currentPrice: "", quantity: "" });
-  };
+  const activeList = watchlists.find((l) => String(l.id) === String(selectedId)) || null;
+  const assets = activeList?.assets || [];
 
-  const removeAsset = (symbol) => {
-    // Dispatch would be: dispatch(removeAssetFromWatchlist(symbol));
-    setWatchlist(watchlist.filter((a) => a.symbol !== symbol));
-  };
-
-  const compareAssets = () => {
-    if (watchlist.length < 2) {
-      alert("Selecione pelo menos 2 ativos para comparar");
+  const handleCreateList = async (e) => {
+    e.preventDefault();
+    if (newListName.trim().length < 2) {
+      toast.error('Informe um nome com pelo menos 2 caracteres.');
       return;
     }
-    // Lógica de comparação seria redirect para página de comparação
-    alert("Funcionalidade de comparação em desenvolvimento");
+    try {
+      const created = await watchlistService.create({ name: newListName.trim() });
+      setNewListName('');
+      toast.success('Lista de monitoramento criada.');
+      await loadData();
+      setSelectedId(String(created.id));
+    } catch (err) {
+      toast.error(err.message || 'Erro ao criar lista.');
+    }
+  };
+
+  const handleAddAsset = async () => {
+    let targetId = selectedId;
+    try {
+      if (!targetId) {
+        const created = await watchlistService.create({ name: 'Minha Watchlist' });
+        targetId = String(created.id);
+        setSelectedId(targetId);
+      }
+      await watchlistService.addAsset(targetId, selectedSymbol);
+      toast.success(`${selectedSymbol} adicionado ao monitoramento.`);
+      await loadData();
+    } catch (err) {
+      toast.error(err.message || 'Erro ao adicionar ativo.');
+    }
+  };
+
+  const handleRemoveAsset = async (symbol) => {
+    if (!activeList) return;
+    try {
+      await watchlistService.removeAsset(activeList.id, symbol);
+      toast.info(`${symbol} removido da lista.`);
+      if (detailAsset?.symbol === symbol) {
+        setDetailAsset(null);
+      }
+      await loadData();
+    } catch (err) {
+      toast.error(err.message || 'Erro ao remover ativo.');
+    }
+  };
+
+  const handleOpenDetails = async (asset) => {
+    setDetailAsset(asset);
+    try {
+      const rows = await marketService.history(asset.symbol);
+      setHistory(
+        (Array.isArray(rows) ? rows : []).map((r) => ({
+          data: new Date(r.quote_at).toLocaleDateString('pt-BR'),
+          fechamento: Number(r.close_price || 0),
+        }))
+      );
+    } catch {
+      setHistory([]);
+    }
   };
 
   return (
-    <main className="main-content pb-8">
-      <h2 className="mb-4">Monitoramento de Ativos</h2>
+    <div className="stack">
+      <Card title="Nova Lista de Monitoramento" subtitle="Organize seus ativos em listas isoladas por usuário">
+        <form className="row" onSubmit={handleCreateList}>
+          <div className="grow">
+            <Input
+              id="new-watchlist-name"
+              label="Nome da lista"
+              placeholder="Ex: Bancos & Energia B3"
+              value={newListName}
+              onChange={(e) => setNewListName(e.target.value)}
+            />
+          </div>
+          <Button type="submit" style={{ marginBottom: 12 }}>
+            Criar Lista
+          </Button>
+        </form>
+      </Card>
 
-      {/* Seção de Adição */}
-      <Card>
-        <div className="form-group">
-          <Input
-            placeholder="Símbolo"
-            label="Símbolo"
-            value={newAsset.symbol}
-            onChange={(e) => setNewAsset({ ...newAsset, symbol: e.target.value })}
-          />
-          <Input
-            placeholder="Nome da empresa"
-            label="Nome"
-            type="text"
-            value={newAsset.name}
-            onChange={(e) => setNewAsset({ ...newAsset, name: e.target.value })}
-          />
-          <Input
-            placeholder="Preço de aquisição"
-            label="Preço Aquisição"
-            type="number"
-            value={newAsset.acquiredPrice || ""}
-            onChange={(e) => setNewAsset({ ...newAsset, acquiredPrice: parseFloat(e.target.value) || 0 })}
-          />
-          <Input
-            placeholder="Quantidade"
-            label="Quantidade"
-            type="number"
-            value={newAsset.quantity || ""}
-            onChange={(e) => setNewAsset({ ...newAsset, quantity: parseInt(e.target.value) || 1 })}
-          />
-          <Button onClick={addAsset} disabled={!newAsset.symbol.trim}>
-            Adicionar ao Monitoramento
+      <Card title="Adicionar Ativo à Watchlist" subtitle="Selecione uma lista e um ativo do catálogo B3">
+        <div className="row">
+          <div className="grow form-group">
+            <label className="form-label" htmlFor="watchlist-select">Lista ativa</label>
+            <select
+              id="watchlist-select"
+              className="form-select"
+              value={selectedId}
+              onChange={(e) => setSelectedId(e.target.value)}
+            >
+              {watchlists.length === 0 ? (
+                <option value="">Criar automaticamente (Minha Watchlist)</option>
+              ) : (
+                watchlists.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name} ({w.assets?.length || 0})
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+
+          <div className="grow form-group">
+            <label className="form-label" htmlFor="asset-select">Ativo B3</label>
+            <select
+              id="asset-select"
+              className="form-select"
+              value={selectedSymbol}
+              onChange={(e) => setSelectedSymbol(e.target.value)}
+            >
+              {catalog.map((a) => (
+                <option key={a.symbol} value={a.symbol}>
+                  {a.symbol} — {a.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Button onClick={handleAddAsset} style={{ marginBottom: 12 }}>
+            Adicionar Ativo
           </Button>
         </div>
       </Card>
 
-      {/* Seção: Lista de Ativos Monitorados */}
-      <Card>
-        <h3 className="card-title">Ativos na Watchlist</h3>
-        {watchlist.length === 0 ? (
-          <p className="text-text-muted mb-4">
-            Nenhum ativo na watchlist. Adicione acima para começar.
-          </p>
-        ) : (
-          <DataTable
-            headers={["Símbolo", "Nome", "Qtde", "Preço Médio", "Preço Atual", "Var. %", "P/L %", "Ações"]}
-            rows={watchlist.map((a) => [
-              a.symbol,
+      <Card
+        title={activeList ? `Watchlist: ${activeList.name}` : 'Ativos Monitorados'}
+        subtitle="Acompanhamento de cotações e variações"
+        actions={
+          assets.length >= 2 && (
+            <Button variant="secondary" size="sm" onClick={() => setComparing((v) => !v)}>
+              {comparing ? 'Ocultar Comparação' : 'Comparar Ativos'}
+            </Button>
+          )
+        }
+      >
+        <DataTable
+          headers={['Símbolo', 'Empresa', 'Preço Atual', 'Variação', 'Volume', 'Ações']}
+          rows={assets.map((a) => {
+            const variation = Number(a.variation_percent || 0);
+            return [
+              <strong key="sym" className="mono">{a.symbol}</strong>,
               a.name,
-              a.quantity,
-              a.acquiredPrice.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
-              a.currentPrice.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
-              `${a.currentPrice > 0 ? ((a.currentPrice - a.acquiredPrice) / a.acquiredPrice) * 100 : 0}%`.padStart(6, " ") || "0,00%",
-              `${((a.currentPrice - a.acquiredPrice) / a.acquiredPrice) * 100}%`.padStart(6, " ") || "0,00%",
-              <>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => removeAsset(a.symbol)}
-                  title="Remover"
-                >
-                  Remover
-                </Button>
-                <Button
-                  size="sm"
-                  variant="info"
-                  onClick={() => setEditing(a.symbol)}
-                  title="Detalhes"
-                >
+              <span key="price" className="mono">{formatBRL(a.close_price)}</span>,
+              <Badge key="var" variant={variation >= 0 ? 'success' : 'danger'}>
+                {formatPct(variation)}
+              </Badge>,
+              <span key="vol" className="mono">{Number(a.volume || 0).toLocaleString('pt-BR')}</span>,
+              <div key="actions" className="row">
+                <Button size="sm" variant="secondary" onClick={() => handleOpenDetails(a)}>
                   Detalhes
                 </Button>
-              </>
-            ])}
+                <Button size="sm" variant="danger" onClick={() => handleRemoveAsset(a.symbol)}>
+                  Remover
+                </Button>
+              </div>,
+            ];
+          })}
+          emptyMessage="Nenhum ativo nesta watchlist ainda. Adicione um ativo acima."
+        />
+      </Card>
+
+      {comparing && assets.length >= 2 && (
+        <Card title="Comparação Rápida" subtitle="Comparativo lado a lado dos ativos da lista">
+          <DataTable
+            headers={['Ativo', 'Cotação Atual', 'Variação %', 'Situação']}
+            rows={[...assets]
+              .sort((a, b) => Number(b.variation_percent || 0) - Number(a.variation_percent || 0))
+              .map((a) => {
+                const v = Number(a.variation_percent || 0);
+                return [
+                  <strong key="s" className="mono">{a.symbol}</strong>,
+                  <span key="c" className="mono">{formatBRL(a.close_price)}</span>,
+                  <span key="p" className={v >= 0 ? 'pos mono' : 'neg mono'}>{formatPct(v)}</span>,
+                  <Badge key="b" variant={v >= 0 ? 'success' : 'danger'}>
+                    {v >= 0 ? 'Alta' : 'Baixa'}
+                  </Badge>,
+                ];
+              })}
           />
-        )}
-      </Card>
-
-      {/* Seção: Comparação */}
-      <Card>
-        <h3 className="card-title">Comparar Ativos</h3>
-        <p className="text-sm text-text-muted mb-4">
-          Selecione ativos na watchlist acima para comparação detalhada.
-        </p>
-        <Button onClick={compareAssets} fullWidth>
-          Iniciar Comparação
-        </Button>
-      </Card>
-
-      {/* Modal de Detalhes (simplificado) */}
-      {editing && (
-        <Card>
-          <h3 className="card-title">Detalhes de {editing}</h3>
-          <p className="text-text-muted">
-            Informações detalhadas do ativo {editing} serão exibidas aqui.
-          </p>
-          <Button onClick={() => setEditing(null)} fechar</Button>
         </Card>
       )}
-    </main>
+
+      {detailAsset && (
+        <Card
+          title={`Detalhes: ${detailAsset.symbol} — ${detailAsset.name}`}
+          subtitle={`Cotação atual: ${formatBRL(detailAsset.close_price)} (${formatPct(detailAsset.variation_percent)})`}
+          actions={
+            <Button size="sm" variant="ghost" onClick={() => setDetailAsset(null)}>
+              Fechar
+            </Button>
+          }
+        >
+          {history.length > 0 ? (
+            <div className="chart-box">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={history}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
+                  <XAxis dataKey="data" stroke="#94a3b8" fontSize={12} />
+                  <YAxis stroke="#94a3b8" fontSize={12} domain={['auto', 'auto']} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#121a2b',
+                      border: '1px solid rgba(148,163,184,0.24)',
+                      borderRadius: 8,
+                      color: '#f8fafc',
+                    }}
+                    formatter={(v) => [formatBRL(v), 'Fechamento']}
+                  />
+                  <Line type="monotone" dataKey="fechamento" stroke="#10b981" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <p className="muted">Sem pontos históricos adicionais para exibir gráfico.</p>
+          )}
+        </Card>
+      )}
+    </div>
   );
 };
 
 export default Monitoramento;
-

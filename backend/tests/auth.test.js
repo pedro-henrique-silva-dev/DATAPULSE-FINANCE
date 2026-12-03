@@ -11,7 +11,7 @@ describe('Seguranca - Validacao e Criptografia (ETAPA 03)', async () => {
     const hash = await bcrypt.hash(senha, 12);
     assert.ok(hash);
     assert.notStrictEqual(hash, senha);
-        assert.ok(hash.length > 20, 'Hash deve ter tamanho adequado'assert.ok(hash.length > 20, 'Hash deve ter tamanho adequado');\\\$'), 'Deve usar fator 12');
+    assert.ok(hash.length > 20, 'Hash deve ter tamanho adequado');
   });
 
   test('bcrypt deve comparar senha corretamente', async () => {
