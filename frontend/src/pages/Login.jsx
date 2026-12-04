@@ -4,7 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { Button, Card, Input } from '../components';
 
 const Login = () => {
-  const { login, register } = useAuth();
+  const { login, demoLogin, register } = useAuth();
   const toast = useToast();
 
   const [mode, setMode] = useState('login');
@@ -45,7 +45,7 @@ const Login = () => {
     setError('');
     setSubmitting(true);
     try {
-      await login({ email: 'admin@dataplus.io', password: 'Admin@123' });
+      await demoLogin();
       toast.success('Conectado com a conta demonstrativa.');
     } catch (err) {
       setError(err.message || 'Não foi possível entrar na conta demo.');
@@ -56,11 +56,19 @@ const Login = () => {
 
   return (
     <div className="login-screen">
-      <Card
-        className="login-card"
-        title="DataPulse Finance"
-        subtitle={mode === 'login' ? 'Acesse sua conta de análise e monitoramento' : 'Crie sua organização e conta gratuita'}
-      >
+      <Card className="login-card">
+        <div className="row" style={{ alignItems: 'center', marginBottom: 14 }}>
+          <div className="brand-mark">DP</div>
+          <div>
+            <div className="card-title" style={{ fontSize: 18 }}>DataPulse Finance</div>
+            <div className="card-subtitle">
+              {mode === 'login'
+                ? 'Acesse sua conta de análise e monitoramento'
+                : 'Crie sua organização e conta gratuita'}
+            </div>
+          </div>
+        </div>
+
         <div className="banner" style={{ marginBottom: 16 }}>
           Plataforma educacional e demonstrativa. Não realiza operações financeiras reais.
         </div>
@@ -121,7 +129,7 @@ const Login = () => {
                 disabled={submitting}
                 onClick={handleDemoLogin}
               >
-                Entrar com conta demo (Admin)
+                Entrar com conta demo
               </Button>
             )}
 
@@ -138,10 +146,6 @@ const Login = () => {
             </Button>
           </div>
         </form>
-
-        <div className="demo-box">
-          <strong>Credenciais Demo:</strong> admin@dataplus.io / Admin@123
-        </div>
       </Card>
     </div>
   );

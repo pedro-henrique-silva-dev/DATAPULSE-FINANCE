@@ -36,6 +36,13 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  const demoLogin = async () => {
+    const data = await authService.demo();
+    setStoredToken(data.accessToken);
+    setUser(data.user);
+    return data.user;
+  };
+
   const register = async (payload) => {
     const data = await authService.register(payload);
     setStoredToken(data.accessToken);
@@ -58,7 +65,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, refreshUser, canWrite, isAdmin }}
+      value={{ user, loading, login, demoLogin, register, logout, refreshUser, canWrite, isAdmin }}
     >
       {children}
     </AuthContext.Provider>

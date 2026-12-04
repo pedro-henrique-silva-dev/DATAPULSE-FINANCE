@@ -2,6 +2,7 @@ import { apiRequest, buildQueryString } from './api.js';
 
 export const authService = {
   login: (data) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+  demo: () => apiRequest('/auth/demo', { method: 'POST' }),
   register: (data) => apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
   me: () => apiRequest('/auth/me'),
   updateProfile: (data) => apiRequest('/auth/profile', { method: 'PATCH', body: JSON.stringify(data) }),

@@ -97,6 +97,30 @@ export const authService = {
     return { accessToken, refreshToken, user: sanitizeUser(user) };
   },
 
+  async demoLogin({ ipAddress }) {
+    const demoEmail = process.env.DEMO_USER_EMAIL || 'admin@dataplus.io';
+    const user = await authRepository.findUserByEmail(demoEmail);
+    if (!user || user.status !== 'active') {
+      throw unauthorized('Conta de demonstração indisponível.');
+    }
+
+    await authRepository.updateLastLogin(user.id);
+    await auditRepository.create({
+      organizationId: user.organization_id,
+      userId: user.id,
+      action: 'USER_DEMO_LOGIN',
+      entityType: 'user',
+      entityId: user.id,
+      details: { mode: 'demo' },
+      ipAddress,
+    });
+
+    const accessToken = signAccessToken({ sub: user.id, org: user.organization_id, role: user.role });
+    const refreshToken = signRefreshToken({ sub: user.id, org: user.organization_id, role: user.role });
+
+    return { accessToken, refreshToken, user: sanitizeUser(user) };
+  },
+
   async refresh(refreshTokenValue) {
     const decoded = verifyRefreshToken(refreshTokenValue);
     const accessToken = signAccessToken({ sub: decoded.sub, org: decoded.org, role: decoded.role });

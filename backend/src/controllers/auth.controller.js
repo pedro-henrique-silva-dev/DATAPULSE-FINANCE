@@ -37,6 +37,16 @@ export const authController = {
     }
   },
 
+  async demo(req, res, next) {
+    try {
+      const result = await authService.demoLogin({ ipAddress: req.ip });
+      res.cookie('refreshToken', result.refreshToken, COOKIE_OPTIONS);
+      res.json({ success: true, data: { accessToken: result.accessToken, user: result.user } });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async refresh(req, res, next) {
     try {
       const refreshToken = req.cookies.refreshToken;
