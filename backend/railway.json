@@ -1,1 +1,12 @@
-﻿{"build": "npm install && npm run migrate", "deploy": "node src/server.js", "environments": {"development": {"PORT": 4000}, "production": {"PORT": "${RAILWAY_PORT:-4000}"}}}
+{
+  "build": "npm install && npm run migrate",
+  "deploy": "node src/server.js",
+  "environments": {
+    "development": {
+      "PORT": 4000
+    },
+    "production": {
+      "PORT": "${RAILWAY_PORT:-4000}"
+    }
+  }
+}
