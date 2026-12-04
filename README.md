@@ -6,65 +6,56 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL%20%2F%20PGlite-SQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
-Plataforma web full-stack para monitoramento de ativos da B3, análise de cotações históricas, gestão de listas de acompanhamento (*watchlists*) e simulação educacional de carteiras de investimento.
+Plataforma web full-stack em produção para monitoramento de ativos da B3, análise de cotações históricas, gestão de listas de acompanhamento (*watchlists*) e simulação educacional de carteiras de investimento.
 
 > **Aviso:** Esta é uma plataforma educacional e demonstrativa. Não realiza operações financeiras reais, não movimenta dinheiro e não atua como corretora.
 
 ---
 
-## Demonstração
+## Demonstração Online
 
-- **Aplicação em produção (Frontend):** https://datapulse-finance-2igz.vercel.app/
+O sistema encontra-se publicado e acessível na internet:
+
+- **Frontend:** https://datapulse-finance-2igz.vercel.app/
+- **Backend:** https://datapulse-finance-rit2.vercel.app/
+- **Health check da API:** https://datapulse-finance-rit2.vercel.app/api/health
+
 - **Repositório GitHub:** https://github.com/pedro-henrique-silva-dev/DATAPULSE-FINANCE
 
 ---
 
-## Objetivo e Problema Resolvido
+## Deploy em Produção
 
-Investidores iniciantes e estudantes de engenharia de software frequentemente precisam acompanhar cotações da B3, comparar variações diárias e simular alocações sem expor capital real. O **DataPulse Finance** centraliza essas rotinas em uma interface única com autenticação segura, isolamento multiusuário, sincronização automatizada com provedor externo e cálculos de rentabilidade hipotética em tempo real.
+Tanto o frontend quanto o backend estão hospedados na **Vercel**, conectados diretamente à branch `main` deste repositório:
 
-### Principais Diferenciais
-- **Arquitetura desacoplada:** Camada de abstração (`MarketDataAdapter`) para provedores financeiros, permitindo trocar a API externa sem alterar regras de negócio.
-- **Banco flexível:** Suporte nativo a PostgreSQL em produção e fallback automático para `@electric-sql/pglite` em desenvolvimento/testes.
-- **Segurança por padrão:** JWT de curta duração, *refresh token* em cookie `HttpOnly`, senhas com `bcryptjs` (fator 12), validação com `zod`, `helmet`, `cors` e *rate limiting*.
-- **Acesso demonstrativo seguro:** Botão **"Entrar com conta demo"** autenticado via endpoint dedicado no backend (`POST /api/auth/demo`), sem expor senhas na interface ou no código do frontend.
+- **Frontend (`frontend/`):** aplicação React + Vite servida como SPA com proxy de `/api/*` configurado em `frontend/vercel.json` para o backend em produção.
+- **Backend (`backend/`):** API REST Express executada como função serverless na Vercel via `backend/api/index.js`, com inicialização automática de migrations, seed e catálogo B3.
 
 ---
 
-## Funcionalidades
+## Funcionalidades Implementadas
 
-- **Autenticação e Conta Demo:** Cadastro de usuário/organização, login com JWT, atualização de perfil, alteração de senha e acesso rápido via conta demonstrativa.
-- **Dashboard Financeiro:** KPIs consolidados (patrimônio simulado, ativos no catálogo, variação média diária e itens monitorados), gráficos comparativos de preço e variação (%) e tabela de cotações da B3 (`PETR4.SA`, `VALE3.SA`, `ITUB4.SA`, `BBAS3.SA`, `MGLU3.SA`).
-- **Monitoramento (Watchlists):** Criação de listas personalizadas por usuário, adição/remoção idempotente de ativos, comparação lado a lado e visualização de histórico de cotações.
-- **Carteira Virtual (Simulação):** Criação de portfólios simulados, alocação de ativos com quantidade e preço hipotético de compra, cálculo automático de ganho/perda e gráficos de alocação.
-- **Histórico de Sincronizações:** Registro de execuções automáticas (via `node-cron` a cada 15 minutos, fuso `America/Sao_Paulo`) e disparo manual de sincronização.
-- **Configurações:** Edição de nome do usuário, troca de senha e verificação de status do provedor de mercado.
+- **Autenticação e Conta Demo:** cadastro de usuário e organização, login com JWT, atualização de perfil, alteração de senha e botão **"Entrar com conta demo"** autenticado via endpoint dedicado (`POST /api/auth/demo`), sem exposição de credenciais no frontend.
+- **Dashboard Financeiro:** KPIs consolidados (patrimônio simulado, ativos no catálogo, variação média diária e itens monitorados), gráficos comparativos de preço e variação percentual e tabela de cotações da B3 (`PETR4.SA`, `VALE3.SA`, `ITUB4.SA`, `BBAS3.SA`, `MGLU3.SA`).
+- **Monitoramento (Watchlists):** criação de listas personalizadas isoladas por usuário, adição/remoção idempotente de ativos, comparação lado a lado e visualização de histórico de cotações.
+- **Carteira Virtual (Simulação):** criação de portfólios simulados, alocação de ativos com quantidade e preço hipotético de compra, cálculo automático de ganho/perda e gráficos de alocação.
+- **Histórico de Sincronizações:** registro de execuções automáticas (via `node-cron` a cada 15 minutos, fuso `America/Sao_Paulo`) e disparo manual de sincronização.
+- **Configurações:** edição de perfil, alteração de senha e consulta de status do provedor financeiro.
 
 ---
 
 ## Tecnologias Utilizadas
 
 - **Frontend:** React 19, React Router DOM 7, Vite 6, Recharts, Lucide React, CSS Design Tokens.
-- **Backend:** Node.js, Express 4, Zod, JSON Web Token (`jsonwebtoken`), `bcryptjs`, `node-cron`, `helmet`, `cors`, `express-rate-limit`, `cookie-parser`, `axios`.
-- **Banco de Dados:** PostgreSQL (`pg`) e `@electric-sql/pglite` (para testes e ambiente local/serverless sem Postgres externo).
+- **Backend:** Node.js, Express 4, Zod, `jsonwebtoken`, `bcryptjs`, `node-cron`, `helmet`, `cors`, `express-rate-limit`, `cookie-parser`, `axios`.
+- **Banco de Dados:** PostgreSQL (`pg`) e `@electric-sql/pglite` (fallback local/serverless).
 - **Integrações:** Twelve Data API (com catálogo demonstrativo inicial).
-- **Testes:** `node --test` (testes unitários, de repositório e de integração).
-- **Hospedagem e Deploy:** Vercel (frontend Vite com proxy `/api/*` e backend serverless Node.js).
+- **Testes:** `node --test` (unitários, repositório e integração).
+- **Hospedagem:** Vercel.
 
 ---
 
-## Imagens do Sistema
-
-> Espaços reservados para screenshots reais da aplicação em produção:
-
-- **Tela de Login:** `<!-- ![Tela de Login](docs/screenshots/login.png) -->`
-- **Dashboard Principal:** `<!-- ![Dashboard](docs/screenshots/dashboard.png) -->`
-- **Monitoramento e Watchlist:** `<!-- ![Monitoramento](docs/screenshots/monitoramento.png) -->`
-- **Carteira Virtual Simulada:** `<!-- ![Carteira Virtual](docs/screenshots/carteira.png) -->`
-
----
-
-## Arquitetura do Projeto
+## Estrutura do Projeto
 
 ```text
 data plus/
@@ -94,7 +85,18 @@ data plus/
 
 ---
 
-## Instalação e Execução Local
+## Capturas de Tela
+
+> Espaços reservados para capturas de tela reais da aplicação em produção:
+
+- **Tela de Login:** `<!-- ![Tela de Login](docs/screenshots/login.png) -->`
+- **Dashboard Principal:** `<!-- ![Dashboard](docs/screenshots/dashboard.png) -->`
+- **Monitoramento e Watchlist:** `<!-- ![Monitoramento](docs/screenshots/monitoramento.png) -->`
+- **Carteira Virtual Simulada:** `<!-- ![Carteira Virtual](docs/screenshots/carteira.png) -->`
+
+---
+
+## Execução Local
 
 ### 1. Clonar o repositório
 ```bash
@@ -110,12 +112,12 @@ cp .env.example .env
 npm run dev
 ```
 
-Principais variáveis em `backend/.env` (use valores próprios e nunca versione o arquivo `.env`):
+Principais variáveis em `backend/.env` (utilize valores próprios e nunca versione o `.env`):
 - `PORT=4000`
-- `DATABASE_URL` *(opcional em desenvolvimento; sem Postgres ativo, o sistema usa PGlite local)*
+- `DATABASE_URL` *(opcional em desenvolvimento; sem PostgreSQL ativo, o sistema utiliza PGlite local)*
 - `JWT_SECRET` e `JWT_REFRESH_SECRET` *(chaves aleatórias distintas com 16+ caracteres)*
 - `CORS_ORIGIN=http://localhost:5173`
-- `MARKET_API_KEY` *(chave da Twelve Data, opcional para modo demonstração)*
+- `MARKET_API_KEY` *(chave da Twelve Data, opcional em modo demonstração)*
 
 ### 3. Configurar e iniciar o Frontend
 ```bash
@@ -124,11 +126,11 @@ npm install
 npm run dev
 ```
 
-Acesse `http://localhost:5173`.
+Durante o desenvolvimento no computador, acesse o frontend em `http://localhost:5173`.
 
 ---
 
-## Testes
+## Testes e Build
 
 ```bash
 cd backend
