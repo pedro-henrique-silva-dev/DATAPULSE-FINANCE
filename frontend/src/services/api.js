@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
 const TOKEN_KEY = 'dataplus_token';
 
@@ -22,27 +22,41 @@ export async function apiRequest(path, options = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    credentials: 'include',
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      credentials: 'include',
+      ...options,
+      headers,
+    });
+  } catch (networkErr) {
+    throw new Error(`Falha de rede ao comunicar com o servidor (${API_BASE}): ${networkErr.message}`);
+  }
 
   if (options.responseType === 'blob') {
     if (!response.ok) {
-      throw new Error('Falha ao exportar dados.');
+      throw new Error(`Falha ao exportar dados (HTTP ${response.status}).`);
     }
     return response.blob();
   }
 
-  const payload = await response.json().catch(() => ({}));
+  const contentType = response.headers.get('content-type') || '';
+  const payload = contentType.includes('application/json')
+    ? await response.json().catch(() => ({}))
+    : {};
 
   if (!response.ok) {
-    const err = new Error(payload?.error?.message || 'Erro inesperado na comunicação com o servidor.');
+    const err = new Error(
+      payload?.error?.message || `Erro HTTP ${response.status} na comunicação com o servidor.`
+    );
     err.status = response.status;
     err.code = payload?.error?.code;
     err.details = payload?.error?.details;
     throw err;
+  }
+
+  if (!contentType.includes('application/json')) {
+    throw new Error('Resposta inválida do servidor (esperado JSON). Verifique a variável VITE_API_URL.');
   }
 
   return payload.data;
