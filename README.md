@@ -87,12 +87,21 @@ data plus/
 
 ## Capturas de Tela
 
-> Espaços reservados para capturas de tela reais da aplicação em produção:
+Capturas reais da aplicação em produção:
 
-- **Tela de Login:** `<!-- ![Tela de Login](docs/screenshots/login.png) -->`
-- **Dashboard Principal:** `<!-- ![Dashboard](docs/screenshots/dashboard.png) -->`
-- **Monitoramento e Watchlist:** `<!-- ![Monitoramento](docs/screenshots/monitoramento.png) -->`
-- **Carteira Virtual Simulada:** `<!-- ![Carteira Virtual](docs/screenshots/carteira.png) -->`
+### Login e Dashboard
+
+![Tela de Login](docs/screenshots/login.png)
+
+![Dashboard Principal](docs/screenshots/dashboard.png)
+
+### Monitoramento e Carteira Virtual
+
+![Monitoramento e Watchlists](docs/screenshots/monitoramento.png)
+
+![Carteira Virtual Simulada](docs/screenshots/carteira.png)
+
+![Histórico de Sincronizações](docs/screenshots/historico.png)
 
 ---
 
@@ -146,4 +155,6 @@ npm run build
 
 ## Licença
 
-Projeto educacional e de portfólio. Sem operações financeiras reais.
+Este projeto está sob a licença **MIT**. Consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
+
+> DataPulse Finance é um projeto educacional e de portfólio. Não realiza operações financeiras reais.
